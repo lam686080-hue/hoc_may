@@ -3,11 +3,8 @@ import cv2
 import mediapipe as mp
 import numpy as np
 import pandas as pd
-
 import chung as C
 import thu_anh as T
-
-
 def doc_anh_tu_thu():
     p_loi = Path(C.DATASET) / "kiem_tra" / "bao_cao.csv"
     loi = set()
@@ -30,7 +27,6 @@ def doc_anh_tu_thu():
         print(f"Bỏ qua {sai_ten} file không đúng tên của thu_anh.py")
     return dong
 
-
 def tien_xu_ly_tat_ca(dong):
     anh, giu = [], []
     for d in dong:
@@ -39,8 +35,6 @@ def tien_xu_ly_tat_ca(dong):
             anh.append(C.tien_xu_ly(a))
             giu.append(d)
     return np.array(anh, dtype=np.uint8), pd.DataFrame(giu)
-
-
 def doc_mat(path, detector):
     try:
         anh = T.doc_anh(str(path))
@@ -59,8 +53,6 @@ def doc_mat(path, detector):
         return ("nhieu_mat" if faces else "khong_thay_mat"), None
     info = T.trich_thong_tin(faces[0], None, w, h)
     return ("ok", C.mat_xam_chuan(anh, info["d5"])) if info is not None else ("khong_can_chinh_duoc", None)
-
-
 def chuan_bi_nguoi_la():
     data, detector = {}, None
     try:
@@ -91,6 +83,36 @@ def chuan_bi_nguoi_la():
         if detector is not None:
             detector.close()
     return data
+def ve_anh_bao_cao(df, anh):
+    nhom = list(df.groupby("ten"))
+    cot = 4
+    _, axes = C.plt.subplots(len(nhom), cot, figsize=(8, 1.65 * len(nhom)), squeeze=False)
+    for (ten, ds), hang in zip(nhom, axes):
+        chon = ds.drop_duplicates("tu_the").head(cot)
+        for ax in hang:
+            ax.axis("off")
+        for ax, i in zip(hang, chon.index):
+            ax.imshow(anh[i], cmap="gray", vmin=0, vmax=255)
+            ax.set_title(C.TEN_TU_THE.get(df.at[i, "tu_the"], df.at[i, "tu_the"]), fontsize=8)
+        hang[0].text(-0.05, 0.5, C.rut_gon(ten), transform=hang[0].transAxes,
+                     ha="right", va="center", fontsize=8)
+    C.plt.suptitle("Ảnh mẫu sau tiền xử lý")
+    C.luu_hinh("1_anh_mau.png")
+
+    chon = df.drop_duplicates("ten").head(4)
+    _, axes = C.plt.subplots(2, len(chon), figsize=(2.3 * len(chon), 4.6), squeeze=False)
+    for (i, dong), (truoc, sau) in zip(chon.iterrows(), axes.T):
+        a = C.doc_anh_xam(dong["duong_dan"])
+        if a is not None:
+            truoc.imshow(a, cmap="gray", vmin=0, vmax=255)
+        else:
+            truoc.text(0.5, 0.5, "Không đọc được ảnh", ha="center", va="center")
+        sau.imshow(anh[i], cmap="gray", vmin=0, vmax=255)
+        truoc.set_title(f"{C.rut_gon(dong['ten'])}\nTrước lọc", fontsize=8)
+        sau.set_title("Sau Gaussian + CLAHE", fontsize=8)
+        truoc.axis("off")
+        sau.axis("off")
+    C.luu_hinh("1_can_bang_sang.png")
 
 
 def main():
@@ -100,15 +122,14 @@ def main():
         print(f"Bỏ qua {len(dong) - len(df)} ảnh hỏng hoặc sai kích thước")
     if df.empty or df["ten"].nunique() < 2:
         raise SystemExit("Cần ít nhất 2 người quen hợp lệ trong dataset/mat_xam_100.")
-
     dem = df["ten"].value_counts()
     print(f"Ảnh quen hợp lệ: {len(df)} ảnh, {len(dem)} người")
     print(dem.to_frame("so_anh").to_string())
-
     Path(C.DATASET).mkdir(parents=True, exist_ok=True)
     np.savez_compressed(C.FILE_ANH, anh=anh, **chuan_bi_nguoi_la())
     df.drop(columns="duong_dan").to_csv(C.FILE_DANH_SACH, index=False)
     print("Đã lưu dataset/du_lieu_anh.npz và dataset/danh_sach.csv")
+    ve_anh_bao_cao(df, anh)
 
 
 if __name__ == "__main__":
