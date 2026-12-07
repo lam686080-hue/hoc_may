@@ -1,6 +1,9 @@
 # Bước 4: Dự đoán tập test và tập người lạ bằng mô hình đã huấn luyện
-import os, time, joblib
-import numpy as np, pandas as pd
+import os
+import time
+import joblib
+import numpy as np
+import pandas as pd
 from sklearn.metrics import accuracy_score
 import chung as C
 from chung import plt

@@ -1,6 +1,9 @@
 # Bước 3: Phân tích PCA trên HOG và huấn luyện Logistic Regression
-import os, time, joblib
-import numpy as np, pandas as pd
+import os
+import time
+import joblib
+import numpy as np
+import pandas as pd
 from sklearn.preprocessing import StandardScaler, FunctionTransformer
 from sklearn.decomposition import PCA
 from sklearn.pipeline import Pipeline
@@ -60,12 +63,14 @@ def huan_luyen(X_train, y_train):
     ax[0].errorbar(cac_c, cv_acc, yerr=cv_std, marker="o", color="steelblue", capsize=4)
     ax[0].axvline(c_tot, color="tomato", ls="--", label=f"Chọn C = {c_tot}")
     ax[0].set(xscale="log", ylim=(max(0, cv_acc.min() - 5), 102), xlabel="C (thang log)", ylabel="Accuracy CV (%)", title="Accuracy CV 5-fold")
-    ax[0].grid(True, alpha=0.3); ax[0].legend()
+    ax[0].grid(True, alpha=0.3)
+    ax[0].legend()
 
     ax[1].plot(cac_c, cv_loss, marker="s", color="darkorange")
     ax[1].axvline(c_tot, color="tomato", ls="--", label=f"C = {c_tot} (loss={cv_loss[idx]:.4f})")
     ax[1].set(xscale="log", xlabel="C (thang log)", ylabel="Log-loss", title="Log-loss CV 5-fold")
-    ax[1].grid(True, alpha=0.3); ax[1].legend()
+    ax[1].grid(True, alpha=0.3)
+    ax[1].legend()
     plt.suptitle("Chọn tham số C cho Logistic Regression")
     C.luu_hinh("3_chon_tham_so_C.png")
 
