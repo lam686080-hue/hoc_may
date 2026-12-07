@@ -3,7 +3,7 @@ Bui_Anh_Tuan_0004_L1_thang,Bui_Anh_Tuan,Bui_Anh_Tuan,1.0,True
 Bui_Anh_Tuan_0005_L1_thang,Bui_Anh_Tuan,Bui_Anh_Tuan,1.0,True
 Bui_Anh_Tuan_0008_L1_thang,Bui_Anh_Tuan,Bui_Anh_Tuan,1.0,True
 Bui_Anh_Tuan_0012_L1_trai,Bui_Anh_Tuan,Bui_Anh_Tuan,1.0,True
-Bui_Anh_Tuan_0014_L1_trai,Bui_Anh_Tuan,Bui_Anh_Tuan,1.0,True
+Bui_Anh_Tuan_0014_L1_trai,Bui_Anh_Tuan,Bui_Anh_Tuan,0.999,True
 Bui_Anh_Tuan_0017_L1_phai,Bui_Anh_Tuan,Bui_Anh_Tuan,0.999,True
 Bui_Anh_Tuan_0023_L1_len,Bui_Anh_Tuan,Bui_Anh_Tuan,1.0,True
 Bui_Anh_Tuan_0029_L1_xuong,Bui_Anh_Tuan,Bui_Anh_Tuan,0.999,True
@@ -14,7 +14,7 @@ Bui_Trung_Hieu_0012_L1_trai,Bui_Trung_Hieu,Bui_Trung_Hieu,0.999,True
 Bui_Trung_Hieu_0014_L1_trai,Bui_Trung_Hieu,Bui_Trung_Hieu,0.999,True
 Bui_Trung_Hieu_0017_L1_phai,Bui_Trung_Hieu,Bui_Trung_Hieu,1.0,True
 Bui_Trung_Hieu_0023_L1_len,Bui_Trung_Hieu,Bui_Trung_Hieu,0.999,True
-Bui_Trung_Hieu_0029_L1_xuong,Bui_Trung_Hieu,Bui_Trung_Hieu,0.999,True
+Bui_Trung_Hieu_0029_L1_xuong,Bui_Trung_Hieu,Bui_Trung_Hieu,0.998,True
 Hoang_Le_Hai_0004_L1_thang,Hoang_Le_Hai,Hoang_Le_Hai,1.0,True
 Hoang_Le_Hai_0005_L1_thang,Hoang_Le_Hai,Hoang_Le_Hai,1.0,True
 Hoang_Le_Hai_0008_L1_thang,Hoang_Le_Hai,Hoang_Le_Hai,1.0,True
@@ -34,15 +34,15 @@ Hoang_Tuan_Hung_0029_L1_xuong,Hoang_Tuan_Hung,Hoang_Tuan_Hung,1.0,True
 Le_Thanh_Cao_0004_L1_thang,Le_Thanh_Cao,Le_Thanh_Cao,1.0,True
 Le_Thanh_Cao_0005_L1_thang,Le_Thanh_Cao,Le_Thanh_Cao,1.0,True
 Le_Thanh_Cao_0008_L1_thang,Le_Thanh_Cao,Le_Thanh_Cao,1.0,True
-Le_Thanh_Cao_0012_L1_trai,Le_Thanh_Cao,Le_Thanh_Cao,0.999,True
-Le_Thanh_Cao_0014_L1_trai,Le_Thanh_Cao,Le_Thanh_Cao,0.999,True
+Le_Thanh_Cao_0012_L1_trai,Le_Thanh_Cao,Le_Thanh_Cao,0.998,True
+Le_Thanh_Cao_0014_L1_trai,Le_Thanh_Cao,Le_Thanh_Cao,0.998,True
 Le_Thanh_Cao_0017_L1_phai,Le_Thanh_Cao,Le_Thanh_Cao,1.0,True
 Le_Thanh_Cao_0023_L1_len,Le_Thanh_Cao,Le_Thanh_Cao,0.999,True
 Le_Thanh_Cao_0029_L1_xuong,Le_Thanh_Cao,Le_Thanh_Cao,0.999,True
 Ly_The_Anh_0004_L1_thang,Ly_The_Anh,Ly_The_Anh,1.0,True
 Ly_The_Anh_0005_L1_thang,Ly_The_Anh,Ly_The_Anh,1.0,True
 Ly_The_Anh_0008_L1_thang,Ly_The_Anh,Ly_The_Anh,1.0,True
-Ly_The_Anh_0012_L1_trai,Ly_The_Anh,Ly_The_Anh,0.999,True
+Ly_The_Anh_0012_L1_trai,Ly_The_Anh,Ly_The_Anh,0.998,True
 Ly_The_Anh_0014_L1_trai,Ly_The_Anh,Ly_The_Anh,0.999,True
 Ly_The_Anh_0017_L1_phai,Ly_The_Anh,Ly_The_Anh,1.0,True
 Ly_The_Anh_0023_L1_len,Ly_The_Anh,Ly_The_Anh,0.999,True
@@ -77,7 +77,7 @@ Nguyen_Trung_Dung_0008_L1_thang,Nguyen_Trung_Dung,Nguyen_Trung_Dung,1.0,True
 Nguyen_Trung_Dung_0012_L1_trai,Nguyen_Trung_Dung,Nguyen_Trung_Dung,0.998,True
 Nguyen_Trung_Dung_0014_L1_trai,Nguyen_Trung_Dung,Nguyen_Trung_Dung,0.995,True
 Nguyen_Trung_Dung_0017_L1_phai,Nguyen_Trung_Dung,Nguyen_Trung_Dung,1.0,True
-Nguyen_Trung_Dung_0023_L1_len,Nguyen_Trung_Dung,Nguyen_Trung_Dung,1.0,True
+Nguyen_Trung_Dung_0023_L1_len,Nguyen_Trung_Dung,Nguyen_Trung_Dung,0.999,True
 Nguyen_Trung_Dung_0029_L1_xuong,Nguyen_Trung_Dung,Nguyen_Trung_Dung,1.0,True
 Nguyen_Van_Lam_0004_L1_thang,Nguyen_Van_Lam,Nguyen_Van_Lam,1.0,True
 Nguyen_Van_Lam_0005_L1_thang,Nguyen_Van_Lam,Nguyen_Van_Lam,1.0,True
@@ -95,7 +95,7 @@ Tong_Van_Dung_0014_L1_trai,Tong_Van_Dung,Tong_Van_Dung,1.0,True
 Tong_Van_Dung_0017_L1_phai,Tong_Van_Dung,Tong_Van_Dung,1.0,True
 Tong_Van_Dung_0023_L1_len,Tong_Van_Dung,Tong_Van_Dung,1.0,True
 Tong_Van_Dung_0029_L1_xuong,Tong_Van_Dung,Tong_Van_Dung,0.999,True
-Vu_Duy_Anh_0006_L1_thang,Vu_Duy_Anh,Vu_Duy_Anh,0.506,True
+Vu_Duy_Anh_0006_L1_thang,Vu_Duy_Anh,Vu_Duy_Anh,0.478,True
 Vu_Duy_Anh_0008_L1_thang,Vu_Duy_Anh,Vu_Duy_Anh,0.999,True
 Vu_Duy_Anh_0012_L1_trai,Vu_Duy_Anh,Vu_Duy_Anh,0.999,True
 Vu_Duy_Anh_0015_L1_trai,Vu_Duy_Anh,Vu_Duy_Anh,0.999,True

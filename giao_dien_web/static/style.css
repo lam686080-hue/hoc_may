@@ -9,7 +9,8 @@
     --green: #38d69c;
     --red: #ff5b72;
 
-    --side-width: 380px;
+    --side-width: 350px;
+    --history-width: 350px;
     --header-h: 58px;
     --footer-h: 24px;
     --gap: 10px;
@@ -39,7 +40,8 @@ html, body {
 
 .header,
 .camera-panel,
-.ai-panel {
+.ai-panel,
+.history-panel {
     background: linear-gradient(145deg, rgba(19, 29, 43, .98), rgba(12, 21, 33, .98));
     border: 1px solid var(--line);
     box-shadow: 0 14px 35px rgba(0, 0, 0, .16);
@@ -115,11 +117,111 @@ html, body {
 @keyframes status-pulse { 50% { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .status-dot { animation: none; } }
 
+.history-panel {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding: 12px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 14px;
+}
+
+.history-header h2 {
+    margin-top: 5px;
+    font-size: 18px;
+}
+
+#history-summary {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.history-table-wrap {
+    min-height: 0;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    scrollbar-color: #344154 #080d15;
+    scrollbar-width: thin;
+}
+
+.history-table-wrap::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+.history-table-wrap::-webkit-scrollbar-track {
+    background: #080d15;
+}
+
+.history-table-wrap::-webkit-scrollbar-thumb {
+    border: 2px solid #080d15;
+    border-radius: 999px;
+    background: #344154;
+}
+
+.history-table-wrap::-webkit-scrollbar-thumb:hover {
+    background: #46566d;
+}
+
+.history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: left;
+}
+
+.history-table th,
+.history-table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--line);
+}
+
+.history-table th {
+    position: sticky;
+    top: 0;
+    color: var(--cyan);
+    background: #172234;
+    font-size: 10px;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+}
+
+.history-table td {
+    color: #dce8f2;
+    font-variant-numeric: tabular-nums;
+}
+
+.history-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.history-table tbody tr:hover {
+    background: rgba(50, 201, 220, .04);
+}
+
+.history-table td:last-child {
+    color: var(--green);
+    white-space: nowrap;
+}
+
 /* ---------- Hai cột ---------- */
 .main-content {
     min-height: 0;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--side-width);
+    grid-template-columns:
+        minmax(0, 1fr) var(--side-width) var(--history-width);
     gap: var(--gap);
     overflow: hidden;
 }
@@ -437,7 +539,10 @@ html, body {
 /* ---------- Responsive: LUÔN 1 TRANG ---------- */
 
 @media (max-width: 1100px) {
-    :root { --side-width: 300px; }
+    :root {
+        --side-width: minmax(260px, 30vw);
+        --history-width: minmax(260px, 30vw);
+    }
 }
 
 @media (max-height: 700px) {
@@ -482,13 +587,25 @@ html, body {
 }
 
 @media (max-width: 850px) {
-    .dashboard {
-        height: 100dvh;
-        grid-template-rows: var(--header-h) minmax(0, 1fr);
+    html, body {
+        height: auto;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
     }
+
+    .dashboard {
+        height: auto;
+        min-height: 100vh;
+        min-height: 100dvh;
+        grid-template-rows: var(--header-h) auto;
+        overflow: visible;
+    }
+
     .main-content {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-rows: minmax(320px, 52dvh) 440px 420px;
+        overflow: visible;
     }
 
     .camera-panel { grid-template-rows: 32px minmax(0, 1fr); }
@@ -510,6 +627,12 @@ html, body {
         grid-template-rows: 30px 90px 56px minmax(0, 1fr) 28px;
         gap: 5px;
     }
+
+    .history-panel {
+        grid-column: auto;
+        min-height: 420px;
+    }
+
     .footer { display: none; }
 }
 

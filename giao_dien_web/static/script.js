@@ -94,3 +94,116 @@ camera.onerror = function() {
     message.style.display = "block";
     message.textContent = "ĐANG CHỜ CAMERA...";
 };
+
+
+// Lịch sử điểm danh
+const historyRows = document.getElementById("history-rows");
+const historySummary = document.getElementById("history-summary");
+const historyTableWrap = document.querySelector(".history-table-wrap");
+let historySnapshot = null;
+let historyLoaded = false;
+let historyErrorShown = false;
+
+function themThongBaoLichSu(text) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+
+    cell.colSpan = 3;
+    cell.textContent = text;
+    row.appendChild(cell);
+    historyRows.replaceChildren(row);
+}
+
+async function loadHistory() {
+    try {
+        const response = await fetch("/history", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const history = await response.json();
+        const records = history.records;
+
+        if (!Array.isArray(records)) {
+            throw new Error("Dữ liệu lịch sử không hợp lệ");
+        }
+
+        const total = Number(history.total) || records.length;
+        const snapshot = JSON.stringify({ total, records });
+
+        if (snapshot !== historySnapshot) {
+            const rows = document.createDocumentFragment();
+
+            if (records.length === 0) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+
+                cell.colSpan = 3;
+                cell.textContent = "Chưa có dữ liệu lịch sử.";
+                row.appendChild(cell);
+                rows.appendChild(row);
+            }
+
+            for (const record of records) {
+                const row = document.createElement("tr");
+                const timeCell = document.createElement("td");
+                const nameCell = document.createElement("td");
+                const confidenceCell = document.createElement("td");
+                const confidence = Number(record.xac_suat);
+
+                timeCell.textContent = record.thoi_gian || "--";
+                nameCell.textContent = record.ten || "--";
+                confidenceCell.textContent =
+                    record.xac_suat !== undefined &&
+                    record.xac_suat !== "" &&
+                    Number.isFinite(confidence)
+                        ? `${(confidence <= 1 ? confidence * 100 : confidence)
+                            .toLocaleString("vi-VN", {
+                                minimumFractionDigits: 1,
+                                maximumFractionDigits: 1
+                            })}%`
+                        : "--";
+
+                row.append(timeCell, nameCell, confidenceCell);
+                rows.appendChild(row);
+            }
+
+            const scrollTop = historyTableWrap.scrollTop;
+            const scrollLeft = historyTableWrap.scrollLeft;
+            historyRows.replaceChildren(rows);
+            historyTableWrap.scrollTop = scrollTop;
+            historyTableWrap.scrollLeft = scrollLeft;
+            historySnapshot = snapshot;
+        }
+
+        historyLoaded = true;
+        historyErrorShown = false;
+        const summary =
+            records.length === 0
+                ? "Chưa có bản ghi điểm danh."
+                : `Hiển thị ${records.length} bản ghi gần nhất trong tổng số ${total}.`;
+        if (historySummary.textContent !== summary) {
+            historySummary.textContent = summary;
+        }
+    } catch (error) {
+        const summary = historyLoaded
+            ? "Không cập nhật được lịch sử; đang giữ dữ liệu đã tải."
+            : "Không tải được lịch sử.";
+        if (historySummary.textContent !== summary) {
+            historySummary.textContent = summary;
+        }
+
+        if (!historyLoaded && !historyErrorShown) {
+            themThongBaoLichSu("Lỗi tải lịch sử. Vui lòng thử lại.");
+            historyErrorShown = true;
+        }
+
+        console.error("Lỗi tải lịch sử điểm danh:", error);
+    }
+}
+
+loadHistory();
+setInterval(loadHistory, 10000);
