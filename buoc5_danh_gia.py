@@ -1,9 +1,4 @@
-"""Bước 5 – Đánh giá Logistic Regression. Phụ trách: Lê Thanh Cao.
 
-Đọc dự đoán bước 4, lập báo cáo, chọn và kiểm tra ngưỡng người lạ.
-Lưu ngưỡng vào mô hình của bước 3 cho camera bước 6.
-Chạy: python buoc5_danh_gia.py
-"""
 import html
 import os
 import json
@@ -13,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import joblib
-import seaborn as sns                                   # vẽ ma trận nhầm lẫn (heatmap)
+import seaborn as sns                                
 from sklearn.metrics import (accuracy_score, classification_report, confusion_matrix,
                              precision_recall_fscore_support)
 import chung as C
