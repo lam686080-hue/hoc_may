@@ -1,157 +1,192 @@
 
 import os
-import csv
-import time
-from datetime import datetime
-
-import cv2
 import numpy as np
+import pandas as pd
 import joblib
-import mediapipe as mp
+import seaborn as sns
 
-from mediapipe.tasks import python as mp_python
-from mediapipe.tasks.python import vision
-from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score, precision_recall_fscore_support,
+    confusion_matrix
+)
 
 import chung as C
-import thu_anh as T
+from chung import plt
 
 
-SO_MAT_TOI_DA = 4
-NGUONG_NGUOI_LA = None
-LAM_MUOT, GIU_MAT, GOC_TOI_DA = 0.75, 0.7, 50
-GIAY_DIEM_DANH, PHUT_GIUA_2_LAN = 1.5, 10
-FILE_DIEM_DANH = os.path.join(C.THU_MUC, "diem_danh.csv")
-
-
-class NhanDien:
-    def __init__(self):
-        goi = joblib.load(C.FILE_HOI_QUY_LOGISTIC)
-        self.mo_hinh = goi["mo_hinh"]
-        self.lop = list(self.mo_hinh.classes_)
-
-        model = getattr(self.mo_hinh, "named_steps", {}).get("model")
-        if not isinstance(model, LogisticRegression):
-            raise RuntimeError("Mô hình không phải Logistic Regression.")
-
-        self.nguong = goi["nguong_nguoi_la"] if NGUONG_NGUOI_LA is None else NGUONG_NGUOI_LA
-        self.nguoi_diem_danh = set(goi["nguoi_diem_danh"])
-        self.theo_doi, self.da_diem_danh, self.su_kien = [], {}, []
-
-        print("Ngưỡng:", self.nguong)
-        print("Danh sách:", self.nguoi_diem_danh)
-
-    def du_doan(self, raw, d5):
-        anh = C.mat_xam_chuan(raw, d5)
-        return self.mo_hinh.predict_proba(C.vector_hoa(anh[None]))[0]
-
-    def ghep_theo_doi(self, cac_mat, bay_gio):
-        con_lai = [m for m in self.theo_doi if bay_gio - m["lan_cuoi"] < GIU_MAT]
-        moi = []
-
-        for mat in cac_mat:
-            cu = None
-            if con_lai:
-                kc = [np.linalg.norm(m["tam"] - mat["tam"]) for m in con_lai]
-                i = int(np.argmin(kc))
-                if kc[i] <= mat["co"] * 0.6:
-                    cu = con_lai.pop(i)
-
-            xs = mat["xs"]
-            if xs is not None and cu is not None and cu["xs"] is not None:
-                xs = LAM_MUOT * cu["xs"] + (1 - LAM_MUOT) * xs
-
-            ten = "Nguoi la"
-            if xs is not None:
-                i = int(np.argmax(xs))
-                if xs[i] >= self.nguong and self.lop[i] in self.nguoi_diem_danh:
-                    ten = self.lop[i]
-
-            tu_luc = cu["tu_luc"] if cu and cu["ten"] == ten else bay_gio
-            moi.append({**mat, "xs": xs, "ten": ten,
-                        "tu_luc": tu_luc, "lan_cuoi": bay_gio})
-
-        for mat in con_lai:
-            mat["tu_luc"] = None
-
-        self.theo_doi = moi + con_lai
-        return self.theo_doi
-
-    def diem_danh(self, mat, bay_gio):
-        ten = mat["ten"]
-        if (ten in ("?", "Nguoi la") or mat["tu_luc"] is None
-                or bay_gio - mat["tu_luc"] < GIAY_DIEM_DANH
-                or bay_gio - self.da_diem_danh.get(ten, -1e9) < PHUT_GIUA_2_LAN * 60):
-            return
-
-        luc = datetime.now()
-        xs = float(mat["xs"].max())
-        os.makedirs(os.path.dirname(FILE_DIEM_DANH) or ".", exist_ok=True)
-
-        tao_moi = not os.path.exists(FILE_DIEM_DANH)
-        with open(FILE_DIEM_DANH, "a", newline="", encoding="utf-8-sig") as f:
-            writer = csv.writer(f)
-            if tao_moi:
-                writer.writerow(["thoi_gian", "ten", "xac_suat"])
-            writer.writerow([luc.strftime("%Y-%m-%d %H:%M:%S"), ten, round(xs, 3)])
-
-        self.da_diem_danh[ten] = bay_gio
-        self.su_kien = [f"{luc:%H:%M:%S} {ten}"] + self.su_kien[:4]
-        print("ĐIỂM DANH:", ten, luc.strftime("%H:%M:%S"))
-
-    def xu_ly(self, raw, ket_qua):
-        h, w = raw.shape[:2]
-        cac_mat = []
-
-        for landmarks in ket_qua.face_landmarks:
-            info = T.trich_thong_tin(landmarks, None, w, h)
-            if info is None:
-                continue
-
-            x1, y1, x2, y2 = info["khung"]
-            nghieng = (abs(info["yaw"]) > GOC_TOI_DA
-                       or abs(info["pitch"]) > GOC_TOI_DA)
-
-            cac_mat.append({
-                "khung": info["khung"],
-                "tam": np.array([(x1 + x2) / 2, (y1 + y2) / 2]),
-                "co": max(x2 - x1, y2 - y1),
-                "xs": None if nghieng else self.du_doan(raw, info["d5"])
-            })
-
-        bay_gio = time.time()
-        faces = self.ghep_theo_doi(cac_mat, bay_gio)
-        for mat in faces:
-            self.diem_danh(mat, bay_gio)
-        return faces
-
-
-def tao_bo_tim_mat():
-    options = vision.FaceLandmarkerOptions(
-        base_options=mp_python.BaseOptions(model_asset_buffer=T.tai_model()),
-        running_mode=vision.RunningMode.VIDEO,
-        num_faces=SO_MAT_TOI_DA
-    )
-    return vision.FaceLandmarker.create_from_options(options)
-
-
-def xu_ly_khung(frame, xoay, nd, lm, ts, fps=0.0):
-    if frame is None:
-        raise ValueError("Frame rỗng.")
-
-    raw = T.chuan_bi_khung(frame, xoay)
-    h, w = raw.shape[:2]
-    scale = min(1.0, T.XU_LY_CAO / h)
-
-    small = cv2.resize(raw, (max(1, int(w * scale)), max(1, int(h * scale))))
-    image = mp.Image(
-        image_format=mp.ImageFormat.SRGB,
-        data=cv2.cvtColor(small, cv2.COLOR_BGR2RGB)
+def danh_gia(y_test, y_doan, cv, ms, ms_don):
+    acc = accuracy_score(y_test, y_doan)
+    p, r, f, _ = precision_recall_fscore_support(
+        y_test, y_doan, average="macro", zero_division=0
     )
 
-    ket_qua = lm.detect_for_video(image, int(ts))
-    return raw, nd.xu_ly(raw, ket_qua)
+    data = {
+        "mo_hinh": "Logistic Regression",
+        "tham_so": cv.iloc[0]["tham_so"],
+        "cv_%": cv.iloc[0]["cv_%"],
+        "test_%": round(acc * 100, 2),
+        "precision": round(p, 3),
+        "recall": round(r, 3),
+        "f1": round(f, 3),
+        "ms_batch": round(ms, 3)
+    }
+
+    if ms_don is not None:
+        data["ms_don_le"] = round(ms_don, 3)
+
+    bang = pd.DataFrame([data])
+    print("\nĐÁNH GIÁ MÔ HÌNH")
+    print(bang.to_string(index=False))
+    bang.to_csv(os.path.join(C.KET_QUA, "5_danh_gia_logistic.csv"),
+                index=False, encoding="utf-8-sig")
+    return bang
+
+
+def ve_ma_tran(y_test, y_doan, lop, acc):
+    nhan = [C.rut_gon(n) for n in lop]
+    _, ax = plt.subplots(figsize=(min(len(lop), 26) + 3,
+                                  0.85 * min(len(lop), 26) + 2.5))
+    sns.heatmap(
+        confusion_matrix(y_test, y_doan, labels=lop),
+        annot=len(nhan) <= 30, fmt="d", cmap="Blues",
+        ax=ax, xticklabels=nhan, yticklabels=nhan
+    )
+    ax.set(title=f"Ma trận nhầm lẫn ({acc:.1f}%)",
+           xlabel="Dự đoán", ylabel="Thực tế")
+    C.luu_hinh("5_ma_tran_nham_lan.png")
+
+
+def chon_nguong(P_test, P_la):
+    if len(P_la) == 0:
+        print("\nKhông có ảnh người lạ, dùng ngưỡng 0.6")
+        return 0.6, None, None
+
+    q, l = P_test.max(1), P_la.max(1)
+    nguong = np.round(np.linspace(0, 1, 101), 2)
+    frr = np.array([(q < t).mean() for t in nguong])
+    far = np.array([(l >= t).mean() for t in nguong])
+
+    i = np.argmin(np.abs(far - frr))
+    t = float(nguong[i])
+
+    print(f"\nNgưỡng người lạ: {t:.2f}")
+    print(f"FAR: {far[i]:.1%} | FRR: {frr[i]:.1%}")
+
+    _, ax = plt.subplots(figsize=(7, 4))
+    ax.plot(nguong, far * 100, label="FAR")
+    ax.plot(nguong, frr * 100, label="FRR")
+    ax.axvline(t, color="black", linestyle="--", label=f"Ngưỡng {t:.2f}")
+    ax.set(xlabel="Ngưỡng", ylabel="Tỷ lệ (%)",
+           title="Chọn ngưỡng người lạ")
+    ax.legend()
+    C.luu_hinh("5_nguoi_la.png")
+
+    return t, float(far[i]), float(frr[i])
+
+
+def kiem_tra_nguoi_la(mh, nguong):
+    X, names, status = C.doc_nguoi_la("nguoi_la")
+    probs = iter(mh.predict_proba(X)) if len(X) else iter(())
+    rows = []
+
+    for name, state in zip(names, status):
+        label, score = "", ""
+        if state == "ok":
+            p = next(probs)
+            i = int(p.argmax())
+            score = float(p[i])
+            state, label = (
+                ("nhan_nham", mh.classes_[i])
+                if score >= nguong else ("tu_choi_dung", "Nguoi la")
+            )
+        rows.append((name, state, label, score))
+
+    bang = pd.DataFrame(
+        rows, columns=["file", "trang_thai", "du_doan", "xac_suat_cao_nhat"]
+    )
+    bang.to_csv(os.path.join(C.KET_QUA, "test_nguoi_la.csv"),
+                index=False, encoding="utf-8-sig")
+
+    sai = int((bang.trang_thai == "nhan_nham").sum())
+    print(f"Người lạ nhận nhầm: {sai}/{len(X)}")
+    print(f"Ảnh bỏ qua: {len(names) - len(X)}")
+    return f"{sai}/{len(X)}" if len(X) else "Chưa có ảnh hợp lệ"
+
+
+def main():
+    print("=" * 60, "\nBƯỚC 5 - ĐÁNH GIÁ LOGISTIC REGRESSION")
+
+    if not os.path.exists(C.FILE_DU_DOAN):
+        raise SystemExit("Chạy buoc4_du_doan.py trước.")
+
+    with np.load(C.FILE_DU_DOAN) as d:
+        y_doan, y_test, P_test = d["du_doan"], d["y_test"], d["P_test"]
+        lop = list(d["lop"])
+        ms = float(d["ms_moi_anh"])
+        ms_don = float(d["ms_don_le"]) if "ms_don_le" in d else None
+
+    cv = pd.read_csv(C.FILE_KET_QUA_CV, encoding="utf-8-sig")
+    bang = danh_gia(y_test, y_doan, cv, ms, ms_don)
+    acc = float(bang["test_%"].iloc[0])
+
+    print("\nMA TRẬN NHẦM LẪN")
+    ve_ma_tran(y_test, y_doan, lop, acc)
+
+    goi = joblib.load(C.FILE_HOI_QUY_LOGISTIC)
+    mh = goi["mo_hinh"]
+
+    X_la, _, _ = C.doc_nguoi_la("nguoi_la_chon_nguong")
+    P_la = mh.predict_proba(X_la) if len(X_la) else np.empty((0, len(lop)))
+
+    rng = np.random.default_rng(C.RANDOM_STATE)
+    hieu_chinh = np.zeros(len(y_test), dtype=bool)
+
+    for ten in lop:
+        idx = rng.permutation(np.flatnonzero(y_test == ten))
+        hieu_chinh[idx[:len(idx) // 2]] = True
+
+    dung = np.asarray(lop)[P_test.argmax(1)] == y_test
+    nguong, far, frr = chon_nguong(P_test[hieu_chinh], P_la)
+
+    nhan_nham = kiem_tra_nguoi_la(mh, nguong)
+    kiem_tra = ~hieu_chinh
+    dung_sau = int(((P_test.max(1) >= nguong) & dung & kiem_tra).sum())
+
+    print(f"Người quen nhận đúng sau ngưỡng: {dung_sau}/{kiem_tra.sum()}")
+
+    goi.update({"nguong_nguoi_la": nguong, "do_chinh_xac_test": acc})
+    joblib.dump(goi, C.FILE_HOI_QUY_LOGISTIC, compress=3)
+
+    thong_tin = {
+        "mo_hinh": "Logistic Regression",
+        "accuracy": acc,
+        "nguong_nguoi_la": nguong,
+        "FAR": far,
+        "FRR": frr,
+        "nguoi_la_nhan_nham": nhan_nham,
+        "nguoi_quen_nhan_dung": f"{dung_sau}/{kiem_tra.sum()}",
+        "tham_so": bang["tham_so"].iloc[0],
+        "so_thanh_phan_pca": goi["so_thanh_phan_pca"],
+        "ms_batch": ms,
+        "ms_don_le": ms_don
+    }
+
+    print("\nTHÔNG SỐ TỔNG HỢP")
+    for k, v in thong_tin.items():
+        print(f"{k}: {v}")
+
+    import json
+    from pathlib import Path
+
+    Path(C.MO_HINH, "thong_tin.json").write_text(
+        json.dumps(thong_tin, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8"
+    )
+
+    print("\nĐã lưu kết quả vào ket_qua/")
+    print("Đã cập nhật mô hình vào mo_hinh/")
+    print("HOÀN THÀNH BƯỚC 5")
 
 
 if __name__ == "__main__":
-    print("Module nhận diện khuôn mặt - Bước 6")
+    main()
