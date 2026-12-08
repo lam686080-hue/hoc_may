@@ -1,7 +1,3 @@
-
-# -*- coding: utf-8 -*-
-"""BƯỚC 6 - NHẬN DIỆN KHUÔN MẶT VÀ ĐIỂM DANH"""
-
 import os
 import csv
 import time
@@ -18,9 +14,6 @@ from sklearn.linear_model import LogisticRegression
 
 import thu_anh as T
 
-
-# ======================== CẤU HÌNH ========================
-
 NGUONG_NGUOI_LA = None
 SO_MAT_TOI_DA = 4
 
@@ -32,9 +25,6 @@ GIAY_DIEM_DANH = 1.5
 PHUT_GIUA_2_LAN = 10
 
 FILE_DIEM_DANH = os.path.join(C.THU_MUC, "diem_danh.csv")
-
-
-# ======================== NHẬN DIỆN ========================
 
 class NhanDien:
 
@@ -181,9 +171,6 @@ class NhanDien:
 
         return cac_mat
 
-
-# ======================== MEDIAPIPE ========================
-
 def tao_bo_tim_mat():
     options = vision.FaceLandmarkerOptions(
         base_options=mp_python.BaseOptions(
@@ -197,9 +184,6 @@ def tao_bo_tim_mat():
     )
 
     return vision.FaceLandmarker.create_from_options(options)
-
-
-# ======================== API CHO SERVER ========================
 
 def xu_ly_khung(frame, xoay, nd, lm, ts, fps=0.0):
     if frame is None:
