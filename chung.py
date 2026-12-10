@@ -1,89 +1,59 @@
-"""
-=====================================================================
- chung.py – CẤU HÌNH VÀ HÀM DÙNG CHUNG CHO CẢ 6 BƯỚC (cả nhóm dùng)
-=====================================================================
- Vì sao cần file này:
-   - Mọi bước đọc/ghi file ở CÙNG một chỗ (đường dẫn khai báo 1 lần ở đây).
-   - Ảnh được tiền xử lý GIỐNG HỆT nhau ở bước 1 (huấn luyện) và bước 6
-     (camera thật) – bài giảng: dữ liệu mới phải xử lý như tập train.
-   - Hình vẽ cùng một kiểu, lưu vào thư mục ket_qua/.
-
- Dữ liệu đi qua các bước:
-   Bước 1 -> dataset/du_lieu_anh.npz + dataset/danh_sach.csv
-   Bước 2 -> dataset/danh_sach.csv (thêm cột "tap": train / test)
-   Bước 3 -> mo_hinh/hoi_quy_logistic.joblib + ket_qua/3_ket_qua_cv.csv + ket_qua/3_*.png
-   Bước 4 -> ket_qua/du_doan.npz + ket_qua/4_du_doan_tap_test.csv + ket_qua/4_*.png
-   Bước 5 -> cập nhật ngưỡng người lạ vào mo_hinh/hoi_quy_logistic.joblib + mo_hinh/thong_tin.json + ket_qua/xem_ket_qua.html
-   Bước 6 -> nhận diện qua camera, ghi diem_danh.csv
-=====================================================================
-"""
 import os
 import warnings
 
-warnings.filterwarnings("ignore")      # ẩn cảnh báo phiên bản thư viện cho dễ đọc kết quả
+warnings.filterwarnings("ignore")
 
-import numpy as np                     # numpy: mảng và phép tính ma trận
-import pandas as pd                    # pandas: bảng dữ liệu, đọc/ghi file CSV
-import sklearn                         # nạp TRƯỚC OpenCV (tránh lỗi libgomp trên Jetson)
-import cv2                             # OpenCV: đọc/ghi và xử lý ảnh
+import numpy as np
+import pandas as pd
+import sklearn
+import cv2
 import matplotlib
-matplotlib.use("Agg")                  # vẽ hình ra file, không cần màn hình (chạy được qua SSH)
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-# ============================ ĐƯỜNG DẪN ============================
 THU_MUC = os.path.dirname(os.path.abspath(__file__))
 DATASET = os.path.join(THU_MUC, "dataset")
-THU_MUC_TU_THU = os.path.join(DATASET, "mat_xam_100")         # ảnh mặt tự thu (thu_anh.py)
-KET_QUA = os.path.join(THU_MUC, "ket_qua")                    # hình và bảng kết quả
-MO_HINH = os.path.join(THU_MUC, "mo_hinh")                    # mô hình đã huấn luyện
+THU_MUC_TU_THU = os.path.join(DATASET, "mat_xam_100")
+KET_QUA = os.path.join(THU_MUC, "ket_qua")
+MO_HINH = os.path.join(THU_MUC, "mo_hinh")
 
-FILE_ANH = os.path.join(DATASET, "du_lieu_anh.npz")                  # bước 1 -> 3, 4, 5
-FILE_DANH_SACH = os.path.join(DATASET, "danh_sach.csv")              # bước 1, 2 -> 3, 4, 5
-FILE_HOI_QUY_LOGISTIC = os.path.join(MO_HINH, "hoi_quy_logistic.joblib")  # bước 3 lưu -> bước 4 đọc -> bước 5 thêm ngưỡng -> bước 6 dùng
-FILE_KET_QUA_CV = os.path.join(KET_QUA, "3_ket_qua_cv.csv")               # bước 3 -> 5
-FILE_DU_DOAN = os.path.join(KET_QUA, "du_doan.npz")                       # bước 4 -> 5
+FILE_ANH = os.path.join(DATASET, "du_lieu_anh.npz")
+FILE_DANH_SACH = os.path.join(DATASET, "danh_sach.csv")
+FILE_HOI_QUY_LOGISTIC = os.path.join(MO_HINH, "hoi_quy_logistic.joblib")
+FILE_KET_QUA_CV = os.path.join(KET_QUA, "3_ket_qua_cv.csv")
+FILE_DU_DOAN = os.path.join(KET_QUA, "du_doan.npz")
 
-# ============================ THAM SỐ CHUNG ============================
-KICH_THUOC = 100          # ảnh mặt xám 100x100 -> vector 10.000 chiều
-LAM_MO = 1.0              # độ mờ (sigma) của bộ lọc Gaussian
-CLAHE_CLIP = 2.0          # giới hạn tương phản của CLAHE
-CLAHE_LUOI = 8            # CLAHE chia ảnh thành lưới 8 x 8 ô
-RANDOM_STATE = 42         # cố định yếu tố ngẫu nhiên -> chạy lại ra cùng kết quả
+KICH_THUOC = 100
+LAM_MO = 1.0
+CLAHE_CLIP = 2.0
+CLAHE_LUOI = 8
+RANDOM_STATE = 42
 TEN_TU_THE = {"thang": "Nhìn thẳng", "trai": "Quay trái", "phai": "Quay phải",
               "len": "Ngẩng lên", "xuong": "Cúi xuống"}
 
 _clahe = cv2.createCLAHE(clipLimit=CLAHE_CLIP, tileGridSize=(CLAHE_LUOI, CLAHE_LUOI))
-plt.rcParams["font.family"] = "DejaVu Sans"       # font có đủ dấu tiếng Việt
+plt.rcParams["font.family"] = "DejaVu Sans"
 
 
-# ============================ TIỀN XỬ LÝ ẢNH ============================
 def tien_xu_ly(anh_xam):
-    """Tiền xử lý 1 ảnh mặt xám 100x100 đã căn chỉnh. Dùng ở bước 1 VÀ bước 6.
-    1) cv2.GaussianBlur : làm mờ nhẹ (sigma = 1) để khử nhiễu hạt của camera
-    2) CLAHE            : cân bằng sáng theo từng ô 8x8 -> nửa mặt tối được làm rõ"""
     anh = cv2.GaussianBlur(anh_xam, (0, 0), LAM_MO)
     return _clahe.apply(anh)
 
 
 def mat_xam_chuan(anh, d5):
-    """Căn chỉnh mặt theo 5 điểm mốc -> chuyển ảnh xám 100x100 -> tiền xử lý (Gaussian + CLAHE)."""
     from thu_anh import can_chinh_mat
     mat = can_chinh_mat(anh, d5, KICH_THUOC)
     return tien_xu_ly(cv2.cvtColor(mat, cv2.COLOR_BGR2GRAY))
 
 
 def vector_hoa(cac_anh):
-    """N ảnh 100x100 -> ma trận N x 10000: mỗi hàng là 1 ảnh
-    (giống hàm vectorize_img trong ví dụ AR Face của bài giảng)."""
     return cac_anh.reshape(len(cac_anh), -1).astype(np.float32)
 
 
-# Bộ trích đặc trưng HOG: ảnh 100x100, block 20x20, bước trượt 10x10, cell 10x10, 9 hướng -> 2.916 chiều
 _hog = cv2.HOGDescriptor((KICH_THUOC, KICH_THUOC), (20, 20), (10, 10), (10, 10), 9)
 
 
 def trich_hog(X):
-    """Trích đặc trưng HOG từ ma trận ảnh phẳng (N, 10000) -> ma trận (N, 2916)."""
     X = np.asarray(X)
     if X.ndim == 1:
         X = X[None, :]
@@ -93,9 +63,7 @@ def trich_hog(X):
         out[i] = _hog.compute(anh).ravel()
     return out
 
-# ============================ ĐỌC / GHI ============================
 def doc_du_lieu():
-    """Đọc kết quả bước 1 (+ bước 2): X là ma trận N x 10000, df là bảng thông tin từng ảnh."""
     if not (os.path.exists(FILE_ANH) and os.path.exists(FILE_DANH_SACH)):
         raise SystemExit("Chưa có dữ liệu. Chạy buoc1_chuan_bi_du_lieu.py trước.")
     anh = np.load(FILE_ANH)["anh"]
@@ -106,7 +74,6 @@ def doc_du_lieu():
 
 
 def doc_nguoi_la(nhom):
-    """Đọc 1 bộ ảnh người lạ ('nguoi_la_chon_nguong' hoặc 'nguoi_la') từ dataset/du_lieu_anh.npz."""
     with np.load(FILE_ANH) as data:
         if nhom not in data:
             return np.empty((0, KICH_THUOC * KICH_THUOC), np.float32), np.array([], dtype=str), np.array([], dtype=str)
@@ -116,7 +83,6 @@ def doc_nguoi_la(nhom):
 
 
 def doc_anh_xam(duong_dan):
-    """Đọc ảnh xám, chạy được cả với đường dẫn có dấu tiếng Việt (cv2.imread thì không)."""
     try:
         du_lieu = np.fromfile(duong_dan, dtype=np.uint8)
         return cv2.imdecode(du_lieu, cv2.IMREAD_GRAYSCALE) if du_lieu.size else None
@@ -124,9 +90,7 @@ def doc_anh_xam(duong_dan):
         return None
 
 
-# ============================ VẼ HÌNH ============================
 def luu_hinh(ten):
-    """Lưu hình matplotlib đang vẽ vào ket_qua/<ten>."""
     os.makedirs(KET_QUA, exist_ok=True)
     p = os.path.join(KET_QUA, ten)
     plt.tight_layout()
@@ -136,7 +100,6 @@ def luu_hinh(ten):
 
 
 def rut_gon(ten):
-    """'Nguyen_Trong_Thuy' -> 'N. T. Thuy' (tên ngắn để ghi lên hình)."""
     ten = str(ten)
     if len(ten) <= 15:
         return ten.replace("_", " ")
@@ -145,7 +108,6 @@ def rut_gon(ten):
 
 
 def ve_luoi_anh(X, dong1, dong2, dung, ten_file, tieu_de, cot=8):
-    """Vẽ lưới ảnh mặt. Mỗi ảnh có 2 dòng chữ; dung[i] = True -> khung xanh, False -> khung đỏ."""
     hang = int(np.ceil(len(X) / cot))
     fig, ax = plt.subplots(hang, cot, figsize=(1.8 * cot, 2.55 * hang), squeeze=False)
     for a in ax.ravel():
